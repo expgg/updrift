@@ -61,18 +61,34 @@ def dot_grid(draw, w, h, step=34):
 
 
 def draw_mark(draw, cx, cy, r, width=None):
-    """Radar arcs + upward drift arrow, centered at (cx, cy), radius r."""
-    width = width or max(3, int(r * 0.09))
-    for frac, color in [(1.0, VIOLET), (0.72, PURPLE), (0.44, CYAN)]:
-        rr = r * frac
-        draw.arc([cx - rr, cy - rr, cx + rr, cy + rr], start=-38, end=232, fill=color, width=width)
-    # drift arrow: from lower-left to upper-right, breaking out of the rings
-    x0, y0 = cx - r * 0.52, cy + r * 0.52
-    x1, y1 = cx + r * 0.86, cy - r * 0.86
-    draw.line([x0, y0, x1, y1], fill=WHITE, width=int(width * 1.25))
-    ah = r * 0.34
-    draw.polygon([(x1, y1), (x1 - ah, y1 + ah * 0.18), (x1 - ah * 0.18, y1 + ah)], fill=WHITE)
-    draw.ellipse([cx - r * 0.1, cy - r * 0.1, cx + r * 0.1, cy + r * 0.1], fill=CYAN)
+    """Updrift mark v2: an isometric dependency package (cube) with a white
+    drift arrow breaking out of its top face, plus a cyan signal dot.
+    Centered at (cx, cy), radius r."""
+    # cube faces
+    top = [(cx, cy - r * 0.72), (cx + r * 0.8, cy - r * 0.34),
+           (cx, cy + r * 0.04), (cx - r * 0.8, cy - r * 0.34)]
+    left = [(cx - r * 0.8, cy - r * 0.34), (cx, cy + r * 0.04),
+            (cx, cy + r * 0.8), (cx - r * 0.8, cy + r * 0.42)]
+    right = [(cx + r * 0.8, cy - r * 0.34), (cx, cy + r * 0.04),
+             (cx, cy + r * 0.8), (cx + r * 0.8, cy + r * 0.42)]
+    draw.polygon(left, fill=(76, 29, 149))
+    draw.polygon(right, fill=(109, 40, 217))
+    draw.polygon(top, fill=(167, 139, 250))
+    edge = max(2, int(r * 0.035))
+    for face in (top, left, right):
+        draw.line(face + [face[0]], fill=(196, 181, 253), width=edge, joint="curve")
+    # package seam on the top face
+    draw.line([cx, cy - r * 0.72, cx, cy + r * 0.04], fill=(124, 58, 237), width=edge)
+    # drift arrow breaking out of the package
+    width = width or max(4, int(r * 0.11))
+    x0, y0 = cx - r * 0.34, cy + r * 0.5
+    x1, y1 = cx + r * 0.98, cy - r * 0.98
+    draw.line([x0, y0, x1, y1], fill=WHITE, width=width)
+    ah = r * 0.4
+    draw.polygon([(x1, y1), (x1 - ah, y1 + ah * 0.16), (x1 - ah * 0.16, y1 + ah)], fill=WHITE)
+    # signal dot at the arrow's origin
+    d = r * 0.13
+    draw.ellipse([x0 - d, y0 - d, x0 + d, y0 + d], fill=CYAN, outline=WHITE, width=max(2, edge))
 
 
 def pill(draw, x, y, text, fnt):
@@ -156,7 +172,100 @@ def logo(size=512):
     print("logo.png", img.size)
 
 
+def window(w, h, title):
+    img = gradient(w, h)
+    draw = ImageDraw.Draw(img)
+    dot_grid(draw, w, h)
+    draw.rounded_rectangle([28, 28, w - 28, h - 28], radius=22, fill=(10, 7, 24), outline=BORDER, width=2)
+    for i, c in enumerate([(248, 113, 113), (251, 191, 36), (52, 211, 153)]):
+        draw.ellipse([56 + i * 34, 52, 72 + i * 34, 68], fill=c)
+    draw.text((w / 2, 60), title, font=font(21, mono=True), fill=MUTED, anchor="mm")
+    draw.line([28, 88, w - 28, 88], fill=BORDER, width=2)
+    return img, draw
+
+
+def lines(draw, x, y, rows, size=25, gap=40):
+    for text, color in rows:
+        draw.text((x, y), text, font=font(size, mono=True), fill=color)
+        y += gap
+    return y
+
+
+def snapshots():
+    W, H = 1240, 780
+    # 1. CLI terminal
+    img, d = window(W, H, "terminal — updrift scan")
+    lines(d, 64, 128, [
+        ("$ EXA_API_KEY=… updrift scan --path . --days 30", CYAN),
+        ("", WHITE),
+        ("Checked 25 of 31 dependencies · last 30 days", MUTED),
+        ("Found 3 finding(s) worth a look", WHITE),
+        ("", WHITE),
+        ("express ^4.19.0        used in src/index.js", PURPLE),
+        ("  HIGH 100/100  Express 5.0 breaking changes", (248, 113, 113)),
+        ("  signals: breaking change, deprecation, migration", MUTED),
+        ("", WHITE),
+        ("react ^18.3.0          used in src/app.tsx", PURPLE),
+        ("  HIGH 100/100  React 19 removed APIs", (248, 113, 113)),
+        ("  signals: removal, deprecation, changelog", MUTED),
+        ("", WHITE),
+        ("vite ^5.0.0            used in vite.config.ts", PURPLE),
+        ("  MED   58/100  deprecation notice", (251, 191, 36)),
+    ])
+    img.save(os.path.join(ROOT, "snapshot-cli.png")); print("snapshot-cli.png")
+
+    # 2. GitHub Action job summary
+    img, d = window(W, H, "GitHub Actions — job summary")
+    draw_mark(d, 118, 168, 46)
+    d.text((190, 138), "Updrift report", font=font(42), fill=WHITE)
+    d.text((192, 196), "Checked 25 dependencies · 3 findings · 2 high", font=font(24, bold=False), fill=MUTED)
+    report_card(d, 64, 262, W - 128)
+    d.text((64, 640), "uses: expgg/updrift@v1   ·   schedule: weekly   ·   BYOK", font=font(23, mono=True), fill=CYAN)
+    img.save(os.path.join(ROOT, "snapshot-action.png")); print("snapshot-action.png")
+
+    # 3. Auto-created issue
+    img, d = window(W, H, "GitHub issue — auto-created by Updrift")
+    d.text((64, 124), "Updrift: 3 upstream change(s) to review (2 high)", font=font(33), fill=WHITE)
+    x = pill(d, 64, 182, "updrift", font(21))
+    pill(d, x, 182, "dependencies", font(21))
+    lines(d, 64, 268, [
+        ("express ^4.19.0 — used in src/index.js", PURPLE),
+        ("HIGH · Express 5.0 release notes: breaking changes", (248, 113, 113)),
+        ("> removes deprecated app.del, changes path syntax…", MUTED),
+        ("", WHITE),
+        ("react ^18.3.0 — used in src/app.tsx", PURPLE),
+        ("HIGH · React 19 upgrade guide: removed APIs", (248, 113, 113)),
+        ("> string refs and legacy context removed…", MUTED),
+        ("", WHITE),
+        ("Every finding links its upstream source.", CYAN),
+    ], size=26, gap=44)
+    img.save(os.path.join(ROOT, "snapshot-issue.png")); print("snapshot-issue.png")
+
+    # 4. Workflow setup
+    img, d = window(W, H, ".github/workflows/updrift.yml")
+    lines(d, 64, 128, [
+        ("name: Updrift", WHITE),
+        ("on:", WHITE),
+        ('  schedule: [{ cron: "0 9 * * 1" }]  # Mondays', MUTED),
+        ("  workflow_dispatch:", WHITE),
+        ("", WHITE),
+        ("permissions: { contents: read, issues: write }", MUTED),
+        ("", WHITE),
+        ("jobs:", WHITE),
+        ("  updrift:", WHITE),
+        ("    runs-on: ubuntu-latest", WHITE),
+        ("    steps:", WHITE),
+        ("      - uses: actions/checkout@v4", CYAN),
+        ("      - uses: expgg/updrift@v1", CYAN),
+        ("        with:", WHITE),
+        ("          exa-api-key: ${{ secrets.EXA_API_KEY }}", PURPLE),
+        ('          create-issue: "true"', PURPLE),
+    ], size=26, gap=38)
+    img.save(os.path.join(ROOT, "snapshot-workflow.png")); print("snapshot-workflow.png")
+
+
 if __name__ == "__main__":
     logo()
     banner()
     social()
+    snapshots()

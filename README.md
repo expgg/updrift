@@ -43,6 +43,19 @@ Updrift runs on a schedule in your CI, searches the live web for what changed up
 - 📝 **Reports where you work** — GitHub job summary, optional auto-created issue, Markdown file, or JSON for your own tooling
 - 🧪 **Dry-run & fixture modes** — preview exactly what would be checked, or run the demo with no API key at all
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/snapshot-action.png" alt="Updrift report in the GitHub Actions job summary"><br><sub><b>Job summary report</b> — severity-ranked findings, mapped to your files</sub></td>
+    <td width="50%"><img src="assets/snapshot-cli.png" alt="Updrift CLI scan in the terminal"><br><sub><b>CLI</b> — same scan locally, Markdown or JSON out</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/snapshot-issue.png" alt="Auto-created GitHub issue with Updrift findings"><br><sub><b>Auto-created issue</b> — optional, only when findings pass your threshold</sub></td>
+    <td width="50%"><img src="assets/snapshot-workflow.png" alt="Updrift workflow YAML setup"><br><sub><b>Setup</b> — one workflow file, weekly schedule, bring your own key</sub></td>
+  </tr>
+</table>
+
 ## Quick start
 
 Add `.github/workflows/updrift.yml` to your repository:
