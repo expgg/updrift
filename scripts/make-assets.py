@@ -162,6 +162,7 @@ def window(w, h, title):
         draw.ellipse([56 + i * 34, 52, 72 + i * 34, 68], fill=c)
     draw.text((w / 2, 60), title, font=font(21, mono=True), fill=MUTED, anchor="mm")
     draw.line([28, 88, w - 28, 88], fill=BORDER, width=2)
+    draw_mark(draw, w - 78, 58, 26)  # brand mark in every snapshot header
     return img, draw
 
 
