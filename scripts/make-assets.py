@@ -66,7 +66,8 @@ def draw_mark(draw, cx, cy, r, width=None):
     mark = Image.open(os.path.join(ROOT, "logo-mark.png")).convert("RGB")
     size = int(r * 2.15)
     mark = mark.resize((size, size), Image.LANCZOS)
-    alpha = mark.convert("L").point(lambda v: min(255, int(v * 1.6)))
+    import numpy as np
+    alpha = Image.fromarray(np.clip(np.array(mark).max(axis=2).astype(int) * 2, 0, 255).astype("uint8"))
     rgba = mark.convert("RGBA"); rgba.putalpha(alpha)
     img = draw._image
     img.paste(rgba, (int(cx - size / 2), int(cy - size / 2)), rgba)
@@ -102,7 +103,7 @@ def banner(w=1600, h=520, name="banner.png", card=True):
     img = gradient(w, h)
     draw = ImageDraw.Draw(img)
     dot_grid(draw, w, h)
-    draw_mark(draw, 150, 196, 88)
+    draw_mark(draw, 152, 205, 122)
     draw.text((282, 104), "Updrift", font=font(96), fill=WHITE)
     draw.text((288, 228), "Know when upstream", font=font(38, bold=False), fill=CYAN)
     draw.text((288, 274), "breaks you.", font=font(38, bold=False), fill=CYAN)
