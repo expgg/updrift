@@ -61,35 +61,15 @@ def dot_grid(draw, w, h, step=34):
 
 
 def draw_mark(draw, cx, cy, r, width=None):
-    """Updrift mark v2: an isometric dependency package (cube) with a white
-    drift arrow breaking out of its top face, plus a cyan signal dot.
-    Centered at (cx, cy), radius r."""
-    # cube faces
-    top = [(cx, cy - r * 0.72), (cx + r * 0.8, cy - r * 0.34),
-           (cx, cy + r * 0.04), (cx - r * 0.8, cy - r * 0.34)]
-    left = [(cx - r * 0.8, cy - r * 0.34), (cx, cy + r * 0.04),
-            (cx, cy + r * 0.8), (cx - r * 0.8, cy + r * 0.42)]
-    right = [(cx + r * 0.8, cy - r * 0.34), (cx, cy + r * 0.04),
-             (cx, cy + r * 0.8), (cx + r * 0.8, cy + r * 0.42)]
-    draw.polygon(left, fill=(76, 29, 149))
-    draw.polygon(right, fill=(109, 40, 217))
-    draw.polygon(top, fill=(167, 139, 250))
-    edge = max(2, int(r * 0.035))
-    for face in (top, left, right):
-        draw.line(face + [face[0]], fill=(196, 181, 253), width=edge, joint="curve")
-    # package seam on the top face
-    draw.line([cx, cy - r * 0.72, cx, cy + r * 0.04], fill=(124, 58, 237), width=edge)
-    # drift arrow breaking out of the package
-    width = width or max(4, int(r * 0.11))
-    x0, y0 = cx - r * 0.34, cy + r * 0.5
-    x1, y1 = cx + r * 0.98, cy - r * 0.98
-    draw.line([x0, y0, x1, y1], fill=WHITE, width=width)
-    ah = r * 0.4
-    draw.polygon([(x1, y1), (x1 - ah, y1 + ah * 0.16), (x1 - ah * 0.16, y1 + ah)], fill=WHITE)
-    # signal dot at the arrow's origin
-    d = r * 0.13
-    draw.ellipse([x0 - d, y0 - d, x0 + d, y0 + d], fill=CYAN, outline=WHITE, width=max(2, edge))
-
+    """Paste the AI-generated radar-current mark (assets/logo-mark.png),
+    black background keyed out via luminance alpha, centered at (cx, cy)."""
+    mark = Image.open(os.path.join(ROOT, "logo-mark.png")).convert("RGB")
+    size = int(r * 2.15)
+    mark = mark.resize((size, size), Image.LANCZOS)
+    alpha = mark.convert("L").point(lambda v: min(255, int(v * 1.6)))
+    rgba = mark.convert("RGBA"); rgba.putalpha(alpha)
+    img = draw._image
+    img.paste(rgba, (int(cx - size / 2), int(cy - size / 2)), rgba)
 
 def pill(draw, x, y, text, fnt):
     tw = draw.textlength(text, font=fnt)
