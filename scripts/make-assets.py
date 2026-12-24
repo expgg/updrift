@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Render Updrift brand assets (logo, README banner, social preview).
+
+Pure Pillow, no other dependencies:  python3 scripts/make-assets.py
+Style: AMOLED black + deep purple, radar arcs + upward drift arrow.
+"""
+import math
+import os
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "assets")
+os.makedirs(ROOT, exist_ok=True)
+
+BLACK = (3, 2, 8)
+PURPLE = (139, 92, 246)
+VIOLET = (109, 40, 217)
+CYAN = (103, 232, 249)
+WHITE = (245, 243, 255)
+MUTED = (167, 159, 199)
+CARD = (18, 13, 36)
+BORDER = (76, 56, 140)
+
+FONT_DIRS = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/truetype/liberation"]
+
+
+def font(size, bold=True, mono=False):
+    names = (
+        ["DejaVuSansMono-Bold.ttf", "LiberationMono-Bold.ttf"]
+        if mono
+        else (["DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf"] if bold
+              else ["DejaVuSans.ttf", "LiberationSans-Regular.ttf"])
+    )
+    for d in FONT_DIRS:
+        for n in names:
+            p = os.path.join(d, n)
+            if os.path.exists(p):
+                return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+
+def gradient(w, h):
+    img = Image.new("RGB", (w, h), BLACK)
+    px = img.load()
+    for y in range(h):
+        for x in range(0, w, 4):
+            t = (x / w) * 0.55 + (y / h) * 0.45
+            glow = max(0.0, 1.0 - math.hypot(x - w * 0.78, y - h * 0.25) / (w * 0.75))
+            r = int(BLACK[0] + 38 * t + 52 * glow)
+            g = int(BLACK[1] + 14 * t + 20 * glow)
+            b = int(BLACK[2] + 78 * t + 105 * glow)
+            for dx in range(4):
+                if x + dx < w:
+                    px[x + dx, y] = (r, g, b)
+    return img
+
+
+def dot_grid(draw, w, h, step=34):
+    for x in range(step, w, step):
+        for y in range(step, h, step):
+            draw.ellipse([x - 1, y - 1, x + 1, y + 1], fill=(58, 44, 105))
+
+
+def draw_mark(draw, cx, cy, r, width=None):
+    """Radar arcs + upward drift arrow, centered at (cx, cy), radius r."""
+    width = width or max(3, int(r * 0.09))
+    for frac, color in [(1.0, VIOLET), (0.72, PURPLE), (0.44, CYAN)]:
+        rr = r * frac
+        draw.arc([cx - rr, cy - rr, cx + rr, cy + rr], start=-38, end=232, fill=color, width=width)
+    # drift arrow: from lower-left to upper-right, breaking out of the rings
+    x0, y0 = cx - r * 0.52, cy + r * 0.52
+    x1, y1 = cx + r * 0.86, cy - r * 0.86
+    draw.line([x0, y0, x1, y1], fill=WHITE, width=int(width * 1.25))
+    ah = r * 0.34
+    draw.polygon([(x1, y1), (x1 - ah, y1 + ah * 0.18), (x1 - ah * 0.18, y1 + ah)], fill=WHITE)
+    draw.ellipse([cx - r * 0.1, cy - r * 0.1, cx + r * 0.1, cy + r * 0.1], fill=CYAN)
+
+
+def pill(draw, x, y, text, fnt):
+    tw = draw.textlength(text, font=fnt)
+    pad_x, h = 16, int(fnt.size * 1.9)
+    draw.rounded_rectangle([x, y, x + tw + pad_x * 2, y + h], radius=h // 2,
+                           fill=(24, 16, 52), outline=BORDER, width=2)
+    draw.text((x + pad_x, y + h / 2), text, font=fnt, fill=MUTED, anchor="lm")
+    return x + tw + pad_x * 2 + 12
+
+
+def report_card(draw, x, y, w):
+    rows = [
+        ("HIGH", (248, 113, 113), "express 5.0 — breaking changes", "src/index.js"),
+        ("HIGH", (248, 113, 113), "react 19 — removed APIs", "src/app.tsx"),
+        ("MED", (251, 191, 36), "vite — deprecation notice", "vite.config.ts"),
+    ]
+    h = 64 + len(rows) * 62 + 18
+    draw.rounded_rectangle([x, y, x + w, y + h], radius=18, fill=CARD, outline=BORDER, width=2)
+    draw.text((x + 24, y + 32), "UPDRIFT REPORT", font=font(19, mono=True), fill=MUTED, anchor="lm")
+    for i, (sev, color, title, where) in enumerate(rows):
+        ry = y + 64 + i * 62
+        draw.rounded_rectangle([x + 24, ry, x + 96, ry + 34], radius=8, fill=(34, 22, 70))
+        draw.text((x + 60, ry + 17), sev, font=font(17, mono=True), fill=color, anchor="mm")
+        draw.text((x + 114, ry + 6), title, font=font(21), fill=WHITE)
+        draw.text((x + 114, ry + 32), where, font=font(17, mono=True), fill=MUTED)
+    return h
+
+
+def banner(w=1600, h=520, name="banner.png", card=True):
+    img = gradient(w, h)
+    draw = ImageDraw.Draw(img)
+    dot_grid(draw, w, h)
+    draw_mark(draw, 150, 196, 88)
+    draw.text((282, 104), "Updrift", font=font(96), fill=WHITE)
+    draw.text((288, 228), "Know when upstream", font=font(38, bold=False), fill=CYAN)
+    draw.text((288, 274), "breaks you.", font=font(38, bold=False), fill=CYAN)
+    draw.text((288, 334), "Dependency changelog radar for maintainers,",
+              font=font(24, bold=False), fill=MUTED)
+    draw.text((288, 366), "powered by Exa search.", font=font(24, bold=False), fill=MUTED)
+    x = 288
+    for label in ["GitHub Action", "CLI", "BYOK", "MIT"]:
+        x = pill(draw, x, 420, label, font(21))
+    if card:
+        report_card(draw, w - 640, 118, 560)
+    img.save(os.path.join(ROOT, name))
+    print(name, img.size)
+
+
+def social():
+    w, h = 1280, 640
+    img = gradient(w, h)
+    draw = ImageDraw.Draw(img)
+    dot_grid(draw, w, h)
+    draw_mark(draw, 190, 250, 110)
+    draw.text((350, 168), "Updrift", font=font(118), fill=WHITE)
+    draw.text((358, 316), "Know when upstream breaks you.", font=font(42, bold=False), fill=CYAN)
+    draw.text((358, 380), "Breaking changes, deprecations & security",
+              font=font(29, bold=False), fill=MUTED)
+    draw.text((358, 420), "notices in your dependencies — flagged with",
+              font=font(29, bold=False), fill=MUTED)
+    draw.text((358, 460), "sources, mapped to your files.",
+              font=font(29, bold=False), fill=MUTED)
+    x = 358
+    for label in ["GitHub Action", "CLI", "Powered by Exa", "MIT"]:
+        x = pill(draw, x, 492, label, font(23))
+    img.save(os.path.join(ROOT, "social-preview.png"))
+    print("social-preview.png", img.size)
+
+
+def logo(size=512):
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    bg = gradient(size, size).convert("RGBA")
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size, size], radius=int(size * 0.22), fill=255)
+    img.paste(bg, (0, 0), mask)
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([3, 3, size - 3, size - 3], radius=int(size * 0.22), outline=BORDER, width=5)
+    draw_mark(draw, size / 2, size / 2, size * 0.33)
+    img.save(os.path.join(ROOT, "logo.png"))
+    print("logo.png", img.size)
+
+
+if __name__ == "__main__":
+    logo()
+    banner()
+    social()
