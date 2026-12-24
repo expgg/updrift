@@ -1,0 +1,21 @@
+# Copy to .github/workflows/updrift.yml in your repository.
+name: Updrift
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  updrift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: expgg/updrift@v1
+        with:
+          exa-api-key: ${{ secrets.EXA_API_KEY }}
+          lookback-days: "30"
+          create-issue: "true"

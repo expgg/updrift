@@ -1,0 +1,48 @@
+name: "Updrift — dependency breaking-change radar"
+description: "Watch dependency changelogs and docs via Exa; flag breaking changes, deprecations, and security notices that touch your code."
+author: "exploriot"
+branding:
+  icon: "radio"
+  color: "purple"
+inputs:
+  exa-api-key:
+    description: "Your Exa API key (bring your own). Get one at https://dashboard.exa.ai/api-keys"
+    required: true
+  path:
+    description: "Path to the repository to scan"
+    required: false
+    default: "."
+  lookback-days:
+    description: "Only consider upstream changes published in the last N days"
+    required: false
+    default: "30"
+  max-deps:
+    description: "Maximum dependencies to check per run (most-used first)"
+    required: false
+    default: "25"
+  min-score:
+    description: "Minimum relevance score (0-100) for a finding to be reported"
+    required: false
+    default: "35"
+  fail-on:
+    description: "Fail the job when findings at or above this severity exist: none | medium | high"
+    required: false
+    default: "none"
+  create-issue:
+    description: "Open a GitHub issue with the report when findings exist (needs issues: write permission)"
+    required: false
+    default: "false"
+  github-token:
+    description: "Token used to create the issue (defaults to the workflow token)"
+    required: false
+    default: ${{ github.token }}
+outputs:
+  findings-count:
+    description: "Number of findings reported"
+  high-count:
+    description: "Number of high-severity findings"
+  report-path:
+    description: "Path to the Markdown report file"
+runs:
+  using: "node20"
+  main: "src/action.mjs"

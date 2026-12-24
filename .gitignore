@@ -1,0 +1,4 @@
+node_modules/
+updrift-report.md
+.env
+*.env
