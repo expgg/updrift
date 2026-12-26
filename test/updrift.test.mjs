@@ -76,3 +76,19 @@ test("dry run needs no API key", async () => {
   assert.equal(report.dryRun, true);
   assert.ok(report.checkedCount >= 5);
 });
+
+test("parses go.mod, Cargo.toml and Gemfile", async () => {
+  const { mkdtemp, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = await mkdtemp(join(tmpdir(), "updrift-"));
+  await writeFile(join(dir, "go.mod"), "module example.com/x\n\nrequire github.com/gin-gonic/gin v1.10.0\n\nrequire (\n\tgithub.com/spf13/cobra v1.8.0 // indirect\n)\n");
+  await writeFile(join(dir, "Cargo.toml"), '[package]\nname = "x"\n\n[dependencies]\nserde = "1.0"\ntokio = { version = "1", features = ["full"] }\n');
+  await writeFile(join(dir, "Gemfile"), "source 'https://rubygems.org'\ngem 'rails', '~> 7.1'\ngem 'puma'\n");
+  const deps = await readDependencies(dir);
+  const names = deps.map((d) => d.name);
+  assert.ok(names.includes("github.com/gin-gonic/gin"));
+  assert.ok(!names.includes("github.com/spf13/cobra"));
+  assert.ok(names.includes("serde") && names.includes("tokio"));
+  assert.ok(names.includes("rails") && names.includes("puma"));
+});

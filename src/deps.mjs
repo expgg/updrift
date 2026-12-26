@@ -12,7 +12,7 @@ const CODE_EXTS = new Set([
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_FILES = 4000;
 
-/** Parse package.json + requirements.txt in `root` into a dependency list. */
+/** Parse package.json, requirements.txt, go.mod, Cargo.toml and Gemfile in `root`. */
 export async function readDependencies(root) {
   const deps = new Map();
   const add = (name, version, source) => {
@@ -38,6 +38,34 @@ export async function readDependencies(root) {
       if (m) add(m[1], m[2] || "*", "requirements.txt");
     }
   } catch { /* no requirements.txt */ }
+
+  try {
+    const gomod = await readFile(join(root, "go.mod"), "utf8");
+    for (const line of gomod.split(/\r?\n/)) {
+      const m = line.trim().match(/^(?:require\s+)?([\w.\-\/]+\.[a-z]{2,}[\w.\-\/]*)\s+(v[\w.\-+]+)/);
+      if (m && !line.includes("// indirect")) add(m[1], m[2], "go.mod");
+    }
+  } catch { /* no go.mod */ }
+
+  try {
+    const cargo = await readFile(join(root, "Cargo.toml"), "utf8");
+    let inDeps = false;
+    for (const line of cargo.split(/\r?\n/)) {
+      const t = line.trim();
+      if (t.startsWith("[")) { inDeps = /^\[(dev-|build-)?dependencies\]/.test(t); continue; }
+      if (!inDeps) continue;
+      const m = t.match(/^([A-Za-z0-9_\-]+)\s*=\s*(?:"([^"]+)"|\{[^}]*version\s*=\s*"([^"]+)")/);
+      if (m) add(m[1], m[2] || m[3] || "*", "Cargo.toml");
+    }
+  } catch { /* no Cargo.toml */ }
+
+  try {
+    const gemfile = await readFile(join(root, "Gemfile"), "utf8");
+    for (const line of gemfile.split(/\r?\n/)) {
+      const m = line.trim().match(/^gem\s+['"]([\w\-]+)['"](?:\s*,\s*['"]([^'"]+)['"])?/);
+      if (m) add(m[1], m[2] || "*", "Gemfile");
+    }
+  } catch { /* no Gemfile */ }
 
   return [...deps.values()];
 }
