@@ -198,7 +198,7 @@ Updrift complements your update bot: it gives you the *context* to decide when a
 
 **What does it cost?** Updrift is free and MIT-licensed. Exa searches run on your own key; new Exa accounts include free monthly credits, and a typical weekly scan fits inside them.
 
-**Which ecosystems are supported?** npm (`package.json`) and Python (`requirements.txt`) today. Go, Cargo, Ruby, and PHP are on the roadmap — PRs welcome.
+**Which ecosystems are supported?** npm (`package.json`), Python (`requirements.txt`), Go (`go.mod`), Rust (`Cargo.toml`) and Ruby (`Gemfile`) today. PHP is on the roadmap — PRs welcome.
 
 **Will it spam me with issues?** Only if you enable `create-issue`, and only when findings pass your `min-score`. Tune `lookback-days` and `min-score` to your noise tolerance.
 

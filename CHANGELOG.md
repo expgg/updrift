@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-26
+
+- Go (`go.mod`), Rust (`Cargo.toml`) and Ruby (`Gemfile`) dependency parsing
+- AI radar-current brand mark across logo, banner, social preview and screenshots
+- Published to GitHub Marketplace
+
 ## 0.1.0 — 2026-12-24
 
 Initial release.
